@@ -853,11 +853,13 @@ function gTrend() {
   } else ds = makeDataset(pick(DCTX.filter((c) => (kind === 'pos' ? c.k() > 0 : c.k() < 0))));
   if (kind === 'none') { const b = lsq(ds.xs, ds.ys); if (Math.abs(b.k) > 2.5) return gTrend(); }
   const O = { pos: 'När x ökar blir y oftast större', neg: 'När x ökar blir y oftast mindre', none: 'Det finns inget tydligt samband' };
-  const miss = { pos: 'Punkterna går nedåt åt höger – titta på hela molnet, inte en enskild punkt.', neg: 'Punkterna går uppåt åt höger.', none: 'Punkterna ligger i ett tydligt band – det finns ett samband.' };
+  // Feedback for a wrong choice says what the points really do (the band goes up, goes down, or is there at all).
+  const dir = `Punkterna går ${kind === 'pos' ? 'uppåt' : 'nedåt'} åt höger – titta på hela molnet, inte en enskild punkt.`;
+  const miss = { pos: dir, neg: dir, none: 'Punkterna ligger i ett tydligt band – det finns ett samband.' };
   return { kind: 'choice',
     prompt: `<p>Punktdiagrammet visar ${ds.ctx.title} (påhittade mätningar). <b>Vad visar punkterna?</b></p>`,
     model: (md) => md.show({ ds }),
-    options: [O[kind], ...Object.keys(O).filter((k) => k !== kind).map((k) => ({ t: O[k], miss: kind === 'none' ? 'Punkterna är utspridda utan riktning – vilken riktning ser du egentligen?' : miss[kind] })), { t: 'Alla punkter ligger exakt på en rät linje', miss: 'Mätningar har alltid lite spridning – och här är den tydlig.' }],
+    options: [O[kind], ...Object.keys(O).filter((k) => k !== kind).map((k) => ({ t: O[k], miss: kind === 'none' ? 'Punkterna är utspridda utan riktning – vilken riktning ser du egentligen?' : miss[k] })), { t: 'Alla punkter ligger exakt på en rät linje', miss: 'Mätningar har alltid lite spridning – och här är den tydlig.' }],
     hints: ['Titta på hela punktmolnet, inte på enskilda punkter.', 'Följ molnet från vänster till höger: går det uppåt, nedåt eller ingenstans?', 'Föreställ dig en linje genom molnet. Hur skulle den luta?'],
     why: kind === 'none' ? 'Punkterna ligger utspridda utan riktning – skostorlek säger ingenting om hur mycket någon läser.' : `Punkterna bildar ett band som går ${kind === 'pos' ? 'uppåt' : 'nedåt'} åt höger: ett ${kind === 'pos' ? 'positivt' : 'negativt'} samband som en rät linje kan beskriva ganska bra.` };
 }
@@ -902,7 +904,7 @@ function gMeaningK() {
 }
 function gOutlier() {
   const k = pick([3, 4, 5, 6, 7, -3, -4]); const m = ri(20, 40); const xs = [0, 1, 2, 3, 4, 5]; const ys = xs.map((x) => k * x + m);
-  const bad = ri(1, 5); const off = pick([-3, -2, 2, 3]); ys[bad] += off;
+  const bad = ri(1, 4); const off = pick([-3, -2, 2, 3]); ys[bad] += off;
   const others = shuffle(xs.filter((x) => x !== bad)).slice(0, 3);
   return { kind: 'choice',
     prompt: `<p>En mätning är felskriven – resten ligger exakt på en rät linje. <b>Vilken?</b></p>${table(['x', 'y'], [xs, ys])}`,
